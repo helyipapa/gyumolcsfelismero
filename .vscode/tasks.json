@@ -1,0 +1,12 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Gyümölcsfelismerő indítása",
+			"type": "shell",
+			"command": "C:\\Users\\1tc-mormil.MORICZREF\\AppData\\Local\\Python\\bin\\python.exe app.py",
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

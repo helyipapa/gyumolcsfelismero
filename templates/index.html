@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍎 Gyümölcsfelismerő</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+            color: #fff;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 8px;
+            text-align: center;
+            background: linear-gradient(90deg, #f7971e, #ffd200, #56ccf2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+        }
+
+        .subtitle {
+            color: #a0aec0;
+            font-size: 1rem;
+            margin-bottom: 36px;
+            text-align: center;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 24px;
+            padding: 36px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+
+        /* --- Upload Zone --- */
+        .upload-zone {
+            border: 2px dashed rgba(247, 151, 30, 0.5);
+            border-radius: 16px;
+            padding: 40px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(247,151,30,0.04);
+            position: relative;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #f7971e;
+            background: rgba(247,151,30,0.10);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            font-size: 3.5rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .upload-zone p {
+            color: #cbd5e0;
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+        }
+
+        .upload-zone .hint {
+            color: #718096;
+            font-size: 0.82rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* --- Preview --- */
+        #preview-section {
+            display: none;
+            margin-top: 24px;
+            text-align: center;
+        }
+
+        #preview-section img {
+            max-width: 100%;
+            max-height: 260px;
+            border-radius: 14px;
+            border: 2px solid rgba(255,255,255,0.15);
+            object-fit: contain;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        /* --- Button --- */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            opacity: 0.92;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(247,151,30,0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            color: #a0aec0;
+            font-size: 0.9rem;
+            padding: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.14);
+            color: #fff;
+        }
+
+        /* --- Loader --- */
+        .loader {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 0;
+            gap: 14px;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top-color: #f7971e;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loader p {
+            color: #a0aec0;
+            font-size: 0.95rem;
+        }
+
+        /* --- Result --- */
+        #result-section {
+            display: none;
+            margin-top: 28px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .fruit-emoji {
+            font-size: 3rem;
+            line-height: 1;
+        }
+
+        .fruit-name {
+            font-size: 1.7rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            background: rgba(86,204,242,0.15);
+            border: 1px solid rgba(86,204,242,0.3);
+            color: #56ccf2;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .fruit-desc {
+            color: #a0aec0;
+            font-size: 0.92rem;
+            margin-bottom: 22px;
+            line-height: 1.6;
+        }
+
+        /* --- Nutrition grid --- */
+        .nutrition-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #718096;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .nutrition-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .nutrition-card {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            padding: 16px 14px;
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        .nutrition-card:hover {
+            transform: translateY(-3px);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .nutrition-icon {
+            font-size: 1.6rem;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .nutrition-label {
+            font-size: 0.75rem;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 4px;
+        }
+
+        .nutrition-value {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .nutrition-value span {
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: #a0aec0;
+        }
+
+        .nutrition-card.kaloria { border-top: 3px solid #f7971e; }
+        .nutrition-card.protein { border-top: 3px solid #56ccf2; }
+        .nutrition-card.cukor   { border-top: 3px solid #ffd200; }
+        .nutrition-card.vitamin { border-top: 3px solid #68d391; }
+
+        /* --- Rothadás figyelmeztetés --- */
+        .rot-box {
+            display: none;
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(180, 100, 30, 0.5);
+            background: rgba(120, 60, 10, 0.18);
+        }
+
+        .rot-box.enyhe {
+            border-color: rgba(255, 193, 7, 0.5);
+            background: rgba(255, 193, 7, 0.08);
+        }
+
+        .rot-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 6px;
+        }
+
+        .rot-header.enyhe    { color: #ffc107; }
+        .rot-header.kozepes  { color: #ff8c42; }
+        .rot-header.eros     { color: #ff4d4d; }
+
+        .rot-bar-wrap {
+            background: rgba(255,255,255,0.08);
+            border-radius: 8px;
+            height: 8px;
+            overflow: hidden;
+            margin: 8px 0 6px;
+        }
+
+        .rot-bar {
+            height: 100%;
+            border-radius: 8px;
+            transition: width 0.6s ease;
+        }
+
+        .rot-bar.enyhe   { background: linear-gradient(90deg, #ffc107, #ff8c42); }
+        .rot-bar.kozepes { background: linear-gradient(90deg, #ff8c42, #ff4d4d); }
+        .rot-bar.eros    { background: linear-gradient(90deg, #ff4d4d, #8b0000); }
+
+        .rot-hint {
+            font-size: 0.8rem;
+            color: #a0aec0;
+        }
+
+        /* --- Error --- */
+        .error-box {
+            display: none;
+            background: rgba(252,129,74,0.12);
+            border: 1px solid rgba(252,129,74,0.35);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: #fc814a;
+            font-size: 0.95rem;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        /* --- Footer --- */
+        footer {
+            margin-top: 36px;
+            color: #4a5568;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+
+        /* --- Supported fruits --- */
+        .supported {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 0.82rem;
+            color: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🍎 Gyümölcsfelismerő</h1>
+    <p class="subtitle">Töltsd fel a gyümölcs képét, és megmondjuk mi az – és azt is, ha rothadt!</p>
+
+    {% if not api_configured %}
+    <div style="background:linear-gradient(135deg,#2d1b00,#4a2c00);border:1.5px solid #f6ad55;border-radius:14px;padding:18px 24px;margin:0 auto 22px;max-width:680px;color:#fbd38d;">
+        <div style="font-size:1.2rem;font-weight:700;margin-bottom:8px;">⚠️ Gemini API kulcs szükséges!</div>
+        <div style="font-size:0.93rem;line-height:1.7;color:#feebc8;">
+            1. Szerezz ingyenes API kulcsot: <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#68d391;font-weight:600;">aistudio.google.com/app/apikey</a><br>
+            2. Hozz létre egy <code style="background:rgba(0,0,0,.3);padding:2px 6px;border-radius:4px;">.env</code> fájlt a projektmappában:<br>
+            <code style="display:inline-block;background:rgba(0,0,0,.4);padding:6px 12px;border-radius:6px;margin-top:6px;font-size:0.9rem;">GEMINI_API_KEY=ide_ird_a_kulcsot</code><br>
+            3. Indítsd újra a Flask szervert.
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <!-- Upload zone -->
+        <div class="upload-zone" id="uploadZone">
+            <span class="upload-icon">📸</span>
+            <p><strong>Kattints ide</strong> vagy húzd ide a képet</p>
+            <p class="hint">PNG, JPG, JPEG, WEBP formátum támogatott</p>
+        </div>
+        <input type="file" id="fileInput" accept="image/*">
+
+        <!-- Supported fruits -->
+        <div class="supported">
+            {% for f in fruits %}
+            <span class="tag">{{ f.nev }}</span>
+            {% endfor %}
+        </div>
+
+        <!-- Image preview -->
+        <div id="preview-section">
+            <img id="previewImg" src="" alt="Feltöltött kép">
+            <button class="btn btn-primary" id="analyzeBtn">🔍 Felismerés indítása</button>
+            <button class="btn btn-secondary" id="resetBtn">↩ Másik kép</button>
+        </div>
+
+        <!-- Loader -->
+        <div class="loader" id="loader">
+            <div class="spinner"></div>
+            <p>Elemzés folyamatban...</p>
+        </div>
+
+        <!-- Result -->
+        <div id="result-section">
+            <div class="result-header">
+                <div class="fruit-emoji" id="fruitEmoji"></div>
+                <div>
+                    <div class="fruit-name" id="fruitName"></div>
+                    <div class="confidence-badge" id="confidenceBadge"></div>
+                </div>
+            </div>
+            <p class="fruit-desc" id="fruitDesc"></p>
+
+            <!-- Rothadás figyelmeztetés -->
+            <div class="rot-box" id="rotBox">
+                <div class="rot-header" id="rotHeader"></div>
+                <div class="rot-bar-wrap">
+                    <div class="rot-bar" id="rotBar" style="width:0%"></div>
+                </div>
+                <div class="rot-hint" id="rotHint"></div>
+            </div>
+
+            <div class="nutrition-title">📊 Táplálkozási értékek (100g)</div>
+            <div class="nutrition-grid">
+                <div class="nutrition-card kaloria">
+                    <span class="nutrition-icon">🔥</span>
+                    <div class="nutrition-label">Kalória</div>
+                    <div class="nutrition-value" id="valKaloria">-- <span>kcal</span></div>
+                </div>
+                <div class="nutrition-card protein">
+                    <span class="nutrition-icon">💪</span>
+                    <div class="nutrition-label">Protein</div>
+                    <div class="nutrition-value" id="valProtein">-- <span>g</span></div>
+                </div>
+                <div class="nutrition-card cukor">
+                    <span class="nutrition-icon">🍬</span>
+                    <div class="nutrition-label">Cukor</div>
+                    <div class="nutrition-value" id="valCukor">-- <span>g</span></div>
+                </div>
+                <div class="nutrition-card vitamin">
+                    <span class="nutrition-icon">🌿</span>
+                    <div class="nutrition-label">C-vitamin</div>
+                    <div class="nutrition-value" id="valVitamin">-- <span>mg</span></div>
+                </div>
+            </div>
+
+            <button class="btn btn-secondary" id="resetBtn2" style="margin-top:20px;">↩ Új felismerés</button>
+        </div>
+
+        <!-- Error -->
+        <div class="error-box" id="errorBox"></div>
+    </div>
+
+    <footer>Gyümölcsfelismerő v3.0 · 12 gyümölcs · Gemini AI · Rothadás érzékelés</footer>
+
+    <script>
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput  = document.getElementById('fileInput');
+        const previewSection = document.getElementById('preview-section');
+        const previewImg = document.getElementById('previewImg');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resetBtn   = document.getElementById('resetBtn');
+        const resetBtn2  = document.getElementById('resetBtn2');
+        const loader     = document.getElementById('loader');
+        const resultSection = document.getElementById('result-section');
+        const errorBox   = document.getElementById('errorBox');
+        const rotBox     = document.getElementById('rotBox');
+        const rotHeader  = document.getElementById('rotHeader');
+        const rotBar     = document.getElementById('rotBar');
+        const rotHint    = document.getElementById('rotHint');
+
+        let selectedFile = null;
+
+        // Click to upload
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        // Drag & drop
+        uploadZone.addEventListener('dragover', e => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+        uploadZone.addEventListener('drop', e => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files[0]) handleFile(fileInput.files[0]);
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = e => {
+                previewImg.src = e.target.result;
+                uploadZone.style.display = 'none';
+                previewSection.style.display = 'block';
+                hideResult();
+                hideError();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        analyzeBtn.addEventListener('click', analyze);
+        [resetBtn, resetBtn2].forEach(btn => btn.addEventListener('click', reset));
+
+        function reset() {
+            selectedFile = null;
+            fileInput.value = '';
+            previewImg.src = '';
+            uploadZone.style.display = 'block';
+            previewSection.style.display = 'none';
+            hideResult();
+            hideError();
+        }
+
+        function hideResult() {
+            resultSection.style.display = 'none';
+            rotBox.style.display = 'none';
+        }
+
+        function hideError() {
+            errorBox.style.display = 'none';
+        }
+
+        function showError(msg) {
+            errorBox.textContent = '⚠️ ' + msg;
+            errorBox.style.display = 'block';
+        }
+
+        function showRotInfo(rot) {
+            if (!rot || !rot.rothadt) {
+                rotBox.style.display = 'none';
+                return;
+            }
+
+            const arany = rot.arany;
+            const suly  = rot.sulyossag;
+
+            let cls, ikon, szoveg, tipp;
+            if (suly === 'enyhén_rothadt') {
+                cls = 'enyhe';
+                ikon = '⚠️';
+                szoveg = `Enyhén rothadt (${arany}% érintett)`;
+                tipp = 'A rothadt részeket vágd le, a többi fogyasztható lehet.';
+            } else if (suly === 'közepesen_rothadt') {
+                cls = 'kozepes';
+                ikon = '🟠';
+                szoveg = `Közepesen rothadt (${arany}% érintett)`;
+                tipp = 'Erősen sérült a gyümölcs, fogyasztása nem javasolt.';
+            } else {
+                cls = 'eros';
+                ikon = '🔴';
+                szoveg = `Erősen rothadt (${arany}% érintett)`;
+                tipp = 'Ne fogyaszd el! A gyümölcs teljesen tönkrement.';
+            }
+
+            rotHeader.className = `rot-header ${cls}`;
+            rotHeader.textContent = `${ikon} ${szoveg}`;
+            rotBar.className = `rot-bar ${cls}`;
+            rotBar.style.width = Math.min(arany, 100) + '%';
+            rotHint.textContent = tipp;
+            rotBox.className = `rot-box ${cls === 'enyhe' ? 'enyhe' : ''}`;
+            rotBox.style.display = 'block';
+        }
+
+        function analyze() {
+            if (!selectedFile) return;
+
+            loader.style.display = 'flex';
+            hideResult();
+            hideError();
+            analyzeBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                loader.style.display = 'none';
+                analyzeBtn.disabled = false;
+
+                if (data.error) { showError(data.error); return; }
+                if (!data.success) {
+                    if (data.error_code === 'NO_API_KEY') {
+                        showError('🔑 Nincs Gemini API kulcs! Hozd létre a .env fájlt (lásd a figyelmeztetést fent).');
+                    } else if (data.error_code === 'INVALID_KEY') {
+                        showError('🔑 Érvénytelen API kulcs! Ellenőrizd a .env fájlban a GEMINI_API_KEY értékét.');
+                    } else if (data.error_code === 'QUOTA') {
+                        showError('⏳ Napi API limit elérve (1500 kérés/nap). Próbáld holnap!');
+                    } else {
+                        showError(data.message || 'Nem sikerült felismerni a gyümölcsöt.');
+                    }
+                    return;
+                }
+
+                // Gyümölcs alap info – emoji kinyerése a fruit_nev-ből
+                // A szervertől kapott nev pl: "Narancs 🍊" - az emoji az utolsó szó
+                const nevParts = data.fruit_nev.trim().split(' ');
+                const emoji = nevParts[nevParts.length - 1];
+                const nevSzoveg = nevParts.slice(0, -1).join(' ');
+                document.getElementById('fruitEmoji').textContent = emoji;
+                document.getElementById('fruitName').textContent = nevSzoveg;
+                document.getElementById('confidenceBadge').textContent =
+                    `Bizonyosság: ${data.confidence}%`;
+                document.getElementById('fruitDesc').textContent = data.leiras;
+
+                // Táplálkozási értékek
+                document.getElementById('valKaloria').innerHTML =
+                    `${data.nutrition.kaloria} <span>kcal</span>`;
+                document.getElementById('valProtein').innerHTML =
+                    `${data.nutrition.protein} <span>g</span>`;
+                document.getElementById('valCukor').innerHTML =
+                    `${data.nutrition.cukor} <span>g</span>`;
+                document.getElementById('valVitamin').innerHTML =
+                    `${data.nutrition.vitamin_c} <span>mg</span>`;
+
+                // Rothadás
+                showRotInfo(data.rot);
+
+                resultSection.style.display = 'block';
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            })
+            .catch(() => {
+                loader.style.display = 'none';
+                analyzeBtn.disabled = false;
+                showError('Hálózati hiba történt. Próbáld újra!');
+            });
+        }
+    </script>
+</body>
+</html>
